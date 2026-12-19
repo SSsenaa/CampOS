@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="docs/cover.svg" width="100%" alt="CampOS: the digital operating system of your campus">
+</p>
 
-## Getting Started
+<p align="center">
+  <a href="https://compos-rouge.vercel.app"><b>Live demo</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#project-status">Project status</a>
+</p>
 
-First, run the development server:
+CampOS brings university student communities together in one place. Students discover communities and upcoming events; community managers plan events, follow the budget and pass their experience on to the next team. The public site is in Turkish, the management panel is in English.
+
+![CampOS home page with search and filters](docs/home.jpg)
+
+## Features
+
+**For students**
+- Search events and communities, and filter them by category or community
+- See events in your own city and university first
+- Browse communities with their focus and member counts
+
+**For community managers**
+- **Dashboard:** events, attendees and balance at a glance
+- **Events:** a monthly calendar, and new events saved to Cloud Firestore
+- **Finance:** income, sponsorships and expenses with a running balance
+- **Notes:** an "institutional memory" where each board leaves lessons for the next one
+- **Team & alumni:** board members by academic year
+
+| Communities | Dashboard |
+| --- | --- |
+| ![Community cards](docs/communities.jpg) | ![Management dashboard](docs/dashboard.jpg) |
+| **Event calendar** | **Finance** |
+| ![Monthly event calendar](docs/events.jpg) | ![Balance and transactions](docs/finance.jpg) |
+
+## Built with
+
+| | |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4, Lucide icons |
+| Data | Firebase Cloud Firestore |
+| Hosting | Vercel |
+
+## Run it locally
+
+You need Node.js 20.9 or newer.
 
 ```bash
+git clone https://github.com/SSsenaa/CampOS.git
+cd CampOS
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The management panel is at `/admin`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> [!IMPORTANT]
+> `lib/firebase.ts` points to the demo's Firebase project. Before you try the forms, replace the configuration there with your own project's.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+```
+app/
+├── page.tsx          public site: search, recommendations, communities, events
+├── admin/page.tsx    management panel
+└── layout.tsx        fonts and page metadata
+lib/
+└── firebase.ts       Firestore connection
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+CampOS is a working MVP, built to demonstrate the idea. New events and notes are saved to Firestore, and saved events appear on the public site. Communities, the visitor's profile, team members and the starting finance records are sample data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next steps:
+- [ ] User accounts and roles
+- [ ] Saving event registrations
+- [ ] Keeping finance records and community profiles in Firestore
+- [ ] Generating reports with a real AI model (today's report is a template)
