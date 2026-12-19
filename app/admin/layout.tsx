@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import AdminGate from "./AdminGate";
 
 export const metadata = {
   title: "CampOS Admin Dashboard",
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return <AdminGate>{children}</AdminGate>;
 }

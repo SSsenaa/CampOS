@@ -51,13 +51,19 @@ You need Node.js 20.9 or newer.
 git clone https://github.com/SSsenaa/CampOS.git
 cd CampOS
 npm install
+cp .env.example .env.local
+```
+
+Fill in `.env.local` with your own Firebase project's web app configuration, then start the app:
+
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000. The management panel is at `/admin`.
 
 > [!IMPORTANT]
-> `lib/firebase.ts` points to the demo's Firebase project. Before you try the forms, replace the configuration there with your own project's.
+> The panel asks for sign-in. In the Firebase console, enable the Email/Password sign-in method, add a user, create an `admins/{that user's UID}` document in Firestore, and publish `firestore.rules`.
 
 ## Project structure
 

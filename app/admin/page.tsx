@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
 import { collection, getDocs, addDoc, deleteDoc, doc, Timestamp } from "firebase/firestore";
 import {
   LayoutDashboard, Calendar, Users, UserCircle, Sparkles, Plus, X,
   Loader, AlertCircle, Menu, TrendingUp, Clock, FileText, Edit2,
   Trash2, Eye, BookOpen, Wallet, TrendingDown, ArrowUpRight,
-  ArrowDownRight, CheckCircle2, BadgeCheck,
+  ArrowDownRight, CheckCircle2, BadgeCheck, LogOut,
 } from "lucide-react";
 
 type Tab = "dashboard" | "events" | "team" | "finance" | "notes" | "profile" | "ai";
@@ -195,6 +196,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3">
             <button className="relative p-2 rounded-lg hover:bg-white/10 transition"><AlertCircle size={18} className="text-gray-400" /><span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#f5b89a]" /></button>
             <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border border-[#6ee7c0]/30" style={{ background: "rgba(110,231,192,0.15)", color: MINT }}>S</div>
+            <button onClick={() => signOut(auth)} title="Sign out" aria-label="Sign out" className="p-2 rounded-lg hover:bg-white/10 transition"><LogOut size={18} className="text-gray-400" /></button>
           </div>
         </div>
       </header>

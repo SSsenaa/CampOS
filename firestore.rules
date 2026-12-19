@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // An admin is a signed-in user with a document at admins/{their uid}.
+    // Being signed in is not enough: with email/password sign-in enabled,
+    // anyone can create an account through the Firebase API.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Shown on the public home page.
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Internal notes of the community boards.
+    match /notes/{noteId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Users may check their own admin status. Admins are added only in the
+    // Firebase console, so nobody can give themselves access.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Every other path is denied by default.
+  }
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useSyncExternalStore } from "react";
 import { ChevronDown, Calendar, Users, Search, ArrowRight, LayoutDashboard, X, MapPin, BookOpen, Hash } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
@@ -19,7 +19,40 @@ const currentUser = { city: "Aydın", university: "Adnan Menderes Üniversitesi"
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const d = (s: string) => { const dt = new Date(s); dt.setHours(0, 0, 0, 0); return dt; };
 
+type CampusEvent = {
+  id: string | number; name: string; club: string; date: string;
+  category: string; city: string; university: string;
+};
+
+// ── Sample events ─────────────────────────────────────────────────────────────
+// Dates are relative to the visitor's today, so there is always something upcoming.
+const SAMPLE_EVENTS = [
+  { id: 1, name: "AI Workshop: Başlangıçtan İleri Seviyeye", club: "Data Science Club", daysFromNow: 5, category: "Teknoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
+  { id: 2, name: "Web Development Bootcamp", club: "ACM", daysFromNow: 12, category: "Teknoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
+  { id: 3, name: "Robotik Yarışması Ön Eleme", club: "RAS", daysFromNow: 18, category: "Bilim", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
+  { id: 4, name: "Design Thinking Workshop", club: "Design Club", daysFromNow: 22, category: "Eğitim", city: "Van", university: "Van Yüzüncü Yıl Üniversitesi" },
+  { id: 5, name: "IEEE Talks: Geleceğin Teknolojileri", club: "IEEE", daysFromNow: 27, category: "Teknoloji", city: "İzmir", university: "Ege Üniversitesi" },
+  { id: 6, name: "WIE Networking Event", club: "WIE", daysFromNow: 33, category: "Eğitim", city: "Ankara", university: "ODTÜ" },
+  { id: 7, name: "Psikoloji ve Teknoloji Sempozyumu", club: "IEEE", daysFromNow: 40, category: "Psikoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
+  { id: 8, name: "Sağlıklı Kampüs Koşusu", club: "RAS", daysFromNow: 48, category: "Spor", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
+];
+
+const toDateString = (dt: Date) =>
+  `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+
+const buildSampleEvents = () => SAMPLE_EVENTS.map(({ daysFromNow, ...event }) => {
+  const now = new Date();
+  return { ...event, date: toDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysFromNow)) };
+});
+
+// The page is prerendered at build time, so anything that depends on today's date
+// must wait for the browser; otherwise the HTML does not match and hydration fails.
+const subscribeToNothing = () => () => {};
+const useIsClient = () => useSyncExternalStore(subscribeToNothing, () => true, () => false);
+
 export default function Home() {
+  const isClient = useIsClient();
+
   // Preserved states
   const [selectedDate] = useState("Tümü");
   const [selectedClub, setSelectedClub] = useState("Tümü");
@@ -40,27 +73,21 @@ export default function Home() {
     { id: 6, name: "Data Science", description: "Veri bilimi ve machine learning araştırma grubu", members: 520, color: "blue" },
   ];
 
-  // Mock events — enriched with real dates, city, university, category
-  const MOCK_EVENTS = [
-    { id: 1, name: "AI Workshop: Başlangıçtan İleri Seviyeye", club: "Data Science Club", date: "2026-06-15", category: "Teknoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
-    { id: 2, name: "Web Development Bootcamp", club: "ACM", date: "2026-07-01", category: "Teknoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
-    { id: 3, name: "Robotik Yarışması Ön Eleme", club: "RAS", date: "2026-08-10", category: "Bilim", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
-    { id: 4, name: "Design Thinking Workshop", club: "Design Club", date: "2025-03-01", category: "Eğitim", city: "Van", university: "Van Yüzüncü Yıl Üniversitesi" },
-    { id: 5, name: "IEEE Talks: Geleceğin Teknolojileri", club: "IEEE", date: "2026-09-20", category: "Teknoloji", city: "İzmir", university: "Ege Üniversitesi" },
-    { id: 6, name: "WIE Networking Event", club: "WIE", date: "2025-01-15", category: "Eğitim", city: "Ankara", university: "ODTÜ" },
-    { id: 7, name: "Psikoloji ve Teknoloji Sempozyumu", club: "IEEE", date: "2026-10-05", category: "Psikoloji", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
-    { id: 8, name: "Sağlıklı Kampüs Koşusu", club: "RAS", date: "2026-06-25", category: "Spor", city: "Aydın", university: "Adnan Menderes Üniversitesi" },
-  ];
+  // Firebase'den gelen etkinlikler
+  const [firebaseEvents, setFirebaseEvents] = useState<CampusEvent[]>([]);
 
-  // Ana etkinlik state'imiz (Başlangıçta MOCK_EVENTS ile dolu)
-  const [allEvents, setAllEvents] = useState<any[]>(MOCK_EVENTS);
+  // HİBRİT GÜÇ: Firebase'den gelenler EN ÜSTTE, örnek etkinlikler ALTTA
+  const allEvents = useMemo<CampusEvent[]>(
+    () => isClient ? [...firebaseEvents, ...buildSampleEvents()] : [],
+    [isClient, firebaseEvents]
+  );
 
   // Firebase'den gerçek verileri çekip melez yapıyı kuruyoruz
   useEffect(() => {
     const fetchEvents = async () => {
       try {
         const snap = await getDocs(collection(db, "events"));
-        const firebaseEvents = snap.docs.map(doc => {
+        setFirebaseEvents(snap.docs.map(doc => {
           const data = doc.data();
           return {
             id: doc.id,
@@ -71,10 +98,7 @@ export default function Home() {
             city: data.city || "Aydın",
             university: data.university || "Adnan Menderes Üniversitesi"
           };
-        });
-
-        // HİBRİT GÜÇ: Firebase'den gelenleri EN ÜSTE, eskileri ALTINA ekliyoruz!
-        setAllEvents([...firebaseEvents, ...MOCK_EVENTS]);
+        }));
       } catch (error) {
         console.error("Firebase'den etkinlikler çekilemedi:", error);
       }
@@ -196,7 +220,7 @@ export default function Home() {
           <div className="flex-1 h-px bg-[#334155]/30" />
         </div>
         {filteredRec.length === 0
-          ? <p className="text-slate-600 text-sm py-6">Filtreye uyan yaklaşan öneri bulunamadı.</p>
+          ? <p className="text-slate-600 text-sm py-6">{isClient ? "Filtreye uyan yaklaşan öneri bulunamadı." : "Etkinlikler yükleniyor…"}</p>
           : <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredRec.map(event => <EventCard key={event.id} event={event} teal={TEAL} tealDim={TEAL_DIM} card={CARD} bg={BG} />)}
           </div>
@@ -225,7 +249,7 @@ export default function Home() {
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Aktif Üye</p>
-                    <p className="text-base font-bold text-slate-200">{c.members.toLocaleString()}</p>
+                    <p className="text-base font-bold text-slate-200">{c.members.toLocaleString("tr-TR")}</p>
                   </div>
                 </div>
                 <h4 className="text-lg font-bold text-slate-100 mb-2">{c.name}</h4>
@@ -243,7 +267,7 @@ export default function Home() {
           <div className="flex-1 h-px bg-[#334155]/30" />
         </div>
         {filteredOther.length === 0 && filteredRec.length === 0
-          ? <p className="text-slate-600 text-sm py-6">Filtreye uyan etkinlik bulunamadı.</p>
+          ? <p className="text-slate-600 text-sm py-6">{isClient ? "Filtreye uyan etkinlik bulunamadı." : "Etkinlikler yükleniyor…"}</p>
           : <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredOther.map(event => <EventCard key={event.id} event={event} teal={TEAL} tealDim={TEAL_DIM} card={CARD} bg={BG} />)}
           </div>
